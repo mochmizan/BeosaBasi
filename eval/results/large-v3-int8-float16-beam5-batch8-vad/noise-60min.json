@@ -1,6 +1,6 @@
 {
   "clip": "noise-60min",
-  "audio": "C:\\Users\\Mizan\\AppData\\Local\\Temp\\bench-clips\\noise-60min.wav",
+  "audio": "<bench-clips>\\noise-60min.wav",
   "duration_seconds": 3600.0,
   "load_seconds": 17.044538,
   "repeats": [

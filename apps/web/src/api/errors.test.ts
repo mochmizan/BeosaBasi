@@ -10,9 +10,11 @@ import {
 
 describe("pesan galat standar (Indonesia)", () => {
   it("memetakan setiap KodeGalat ke pesan tak-kosong", () => {
+    expect(new Set(Object.keys(PESAN_GALAT))).toEqual(new Set(KodeGalatValues));
     for (const code of KodeGalatValues) {
       expect(PESAN_GALAT[code]).toBeTypeOf("string");
-      expect(PESAN_GALAT[code].length).toBeGreaterThan(0);
+      expect(PESAN_GALAT[code].trim().length).toBeGreaterThan(0);
+      expect(pesanUntukKode(code)).toBe(PESAN_GALAT[code]);
     }
   });
 

@@ -14,7 +14,7 @@ cat > .env <<EOF
 BEOSABASI_WORKER_TOKEN=$W
 BEOSABASI_ADMIN_TOKEN=$A
 BEOSABASI_IP_HASH_SALT=$SALT
-BEOSABASI_CORS_ORIGINS=https://boxed-dialog-punch-nelson.trycloudflare.com
+BEOSABASI_CORS_ORIGINS=${BEOSABASI_CORS_ORIGINS:-http://localhost:5173}
 S3_REGION=garage
 S3_BUCKET=beosabasi
 S3_KEY_ID=beosabasi01

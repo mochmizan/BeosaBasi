@@ -88,8 +88,26 @@ def validate(spec):
             for v in node:
                 check_ref(v, where)
 
+    def check_json_schemas(item, path):
+        for method, op in item.items():
+            if not isinstance(op, dict):
+                continue
+            req = op.get("requestBody") or {}
+            for mt, media in (req.get("content") or {}).items():
+                if "json" in mt:
+                    sch = media.get("schema") or {}
+                    if sch.get("type") == "object" and not sch.get("properties") and not sch.get("$ref"):
+                        errors.append(f"{method.upper()} {path} requestBody {mt}: bare object schema without $ref or properties")
+            for status, resp in (op.get("responses") or {}).items():
+                for mt, media in (resp.get("content") or {}).items():
+                    if "json" in mt:
+                        sch = media.get("schema") or {}
+                        if sch.get("type") == "object" and not sch.get("properties") and not sch.get("$ref"):
+                            errors.append(f"{method.upper()} {path} {status} {mt}: bare object schema without $ref or properties")
+
     for path, item in paths.items():
         check_ref(item, path)
+        check_json_schemas(item, path)
     check_ref(schemas, "components.schemas")
     return errors, schemas
 
@@ -318,7 +336,14 @@ TARGETS = [
 ]
 
 
-def main():
+def main(argv=None):
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Validate OpenAPI contract and sync clients.")
+    parser.add_argument("--check", action="store_true",
+                        help="Verify generated client files match contracts/openapi.yaml without writing.")
+    args = parser.parse_args(argv)
+
     spec = load_spec()
     errors, schemas = validate(spec)
     if errors:
@@ -328,12 +353,23 @@ def main():
         return 1
     print(f"[gen-client] contract ok "
           f"({len(EXPECTED_OPS)} ops, {len(schemas)} schemas)")
+    stale = []
     for rel, emitter, package in TARGETS:
         dest = os.path.join(ROOT, *rel.split("/"))
         body = emitter(schemas) if package is None else emitter(schemas, package)
-        with open(dest, "w", encoding="utf-8", newline="\n") as f:
-            f.write(body)
-        print(f"[gen-client] wrote {rel}")
+        if args.check:
+            current = open(dest, encoding="utf-8").read() if os.path.exists(dest) else ""
+            if current.replace("\r\n", "\n") != body.replace("\r\n", "\n"):
+                stale.append(rel)
+        else:
+            with open(dest, "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+            print(f"[gen-client] wrote {rel}")
+    if args.check and stale:
+        print("[gen-client] OUT OF SYNC (run `python scripts/gen_client.py`):")
+        for rel in stale:
+            print(f"  - {rel}")
+        return 1
     return 0
 
 

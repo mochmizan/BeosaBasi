@@ -14,7 +14,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mockFetch(res: { body?: unknown; status?: number; ok?: boolean; headers?: Record<string, string> }): void {
+function mockFetch(res: {
+  body?: unknown;
+  blob?: Blob;
+  status?: number;
+  ok?: boolean;
+  headers?: Record<string, string>;
+}): void {
   const hdrs = res.headers ?? {};
   vi.stubGlobal(
     "fetch",
@@ -25,6 +31,7 @@ function mockFetch(res: { body?: unknown; status?: number; ok?: boolean; headers
         get: (name: string) => hdrs[name] ?? hdrs[name.toLowerCase()] ?? null,
       },
       json: () => Promise.resolve(res.body ?? {}),
+      blob: () => Promise.resolve(res.blob ?? new Blob()),
     } as unknown as Response),
   );
 }
@@ -158,5 +165,22 @@ describe("api client", () => {
       vi.fn().mockRejectedValue(new Error("down")),
     );
     await expect(api.getHealth()).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("exportTranscript mengunduh blob dan memetakan galat HTTP", async () => {
+    const sample = new Blob(["halo"], { type: "text/plain" });
+    mockFetch({ blob: sample });
+    const out = await api.exportTranscript("job-1", "txt");
+    expect(await out.text()).toBe("halo");
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/jobs/job-1/export?format=txt"),
+      expect.objectContaining({ credentials: "include" }),
+    );
+
+    mockFetch({ ok: false, status: 404, body: { code: "INTERNAL" } });
+    await expect(api.exportTranscript("job-1", "txt")).rejects.toMatchObject({
+      status: 404,
+      code: "INTERNAL",
+    } satisfies Partial<ApiError>);
   });
 });

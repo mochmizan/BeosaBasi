@@ -3,7 +3,11 @@
 # Reads the API URL from /opt/beosabasi/api-url.txt on the VPS, rebuilds
 # apps/web with it baked in, and deploys to /opt/beosabasi/app.
 $ErrorActionPreference = "Stop"
-$Vps = "ubuntu@43.173.11.117"
+$Vps = $env:BEOSABASI_VPS_SSH
+if (-not $Vps) {
+  Write-Host "Set BEOSABASI_VPS_SSH dulu, mis. `$env:BEOSABASI_VPS_SSH='ubuntu@<vps-ip>'"
+  exit 1
+}
 
 $apiUrl = ssh -o BatchMode=yes $Vps `
   "sudo -u beosabasi cat /opt/beosabasi/api-url.txt" | Select-Object -First 1

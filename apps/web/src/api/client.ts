@@ -7,8 +7,6 @@
 import type {
   Accepted,
   AudioUrl,
-  ConsentGive,
-  Consent,
   Health,
   Job,
   JobDetail,
@@ -231,12 +229,6 @@ export const api = {
     const res = await request<Accepted>("/api/me", { method: "DELETE" });
     setSessionToken(null);
     return res;
-  },
-  giveConsent(body: ConsentGive): Promise<Consent> {
-    return request<Consent>("/api/consents", { method: "POST", body: JSON.stringify(body) });
-  },
-  withdrawConsent(): Promise<Accepted> {
-    return request<Accepted>("/api/consents", { method: "DELETE" });
   },
   initUpload(body: UploadInit): Promise<UploadSession> {
     return request<UploadSession>("/api/uploads", { method: "POST", body: JSON.stringify(body) });

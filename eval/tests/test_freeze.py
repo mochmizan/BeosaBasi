@@ -1,9 +1,19 @@
 import json
 from pathlib import Path
 
-from eval_common import load_eval_set
+from eval_common import load_eval_set, load_mapping
 from freeze_set import main as freeze_main
 from freeze_set import validate_consent, validate_counts
+
+
+def test_committed_mapping_matches_frozen_sha256_and_has_no_chains():
+    eval_root = Path(__file__).resolve().parents[1]
+    mapping_path = eval_root / "mapping" / "id-v1.json"
+    sha_path = eval_root / "mapping" / "id-v1.sha256"
+    mapping = load_mapping(mapping_path)
+    expected_sha = sha_path.read_text(encoding="utf-8").split()[0]
+    assert mapping.sha256 == expected_sha
+    assert mapping.version == "id-v1"
 
 
 def _write_json(path: Path, payload: object) -> None:

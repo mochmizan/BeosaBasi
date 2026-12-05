@@ -149,6 +149,28 @@ def test_export_before_complete_and_bad_format(client, storage):
     assert client.get(f"/api/jobs/{job_id}/export?format=pdf").status_code == 400
 
 
+def test_export_strips_whitespace_and_enforces_rate_limit(client_factory, storage, settings):
+    from dataclasses import replace
+
+    from api.app import create_app
+
+    app = create_app(settings=replace(settings, exports_per_hour=2), storage=storage)
+    with client_factory_scope_app(app) as c:
+        job_id = completed_job(c, storage, diarization=True, text="  halo rapi  ")
+        txt = c.get(f"/api/jobs/{job_id}/export?format=txt")
+        assert txt.status_code == 200
+        assert "Pembicara 1: halo rapi\n" in txt.text
+        assert "  halo rapi  " not in txt.text
+        assert c.get(f"/api/jobs/{job_id}/export?format=srt").status_code == 200
+        assert c.get(f"/api/jobs/{job_id}/export?format=vtt").status_code == 429
+
+
+def client_factory_scope_app(app):
+    from fastapi.testclient import TestClient
+
+    return TestClient(app)
+
+
 def test_cross_tenant_access_denied(client, storage):
     job_id = _job(client, storage)
     with client_factory_scope(client) as other:
